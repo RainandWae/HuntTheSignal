@@ -6,7 +6,7 @@ signal based on Chebyshev distance to the target:
 
     signal(cell) = max(0, 5 - dist),  dist = max(|dr|, |dc|)
 
-The player moves one tile at a time in 8 directions, and may also teleport
+The player moves one tile at a time in 4 directions, and may also teleport
 to any landmark: the four corners or the center tile. Every legal move or
 teleport costs 1 move and reports a new signal reading.
 """
@@ -19,24 +19,16 @@ GRID_SIZE = 10
 # direction index -> (d_row, d_col)
 DIRECTIONS = {
     0: (-1, 0),   # N
-    1: (-1, 1),   # NE
-    2: (0, 1),    # E
-    3: (1, 1),    # SE
-    4: (1, 0),    # S
-    5: (1, -1),   # SW
-    6: (0, -1),   # W
-    7: (-1, -1),  # NW
+    1: (0, 1),    # E
+    2: (1, 0),    # S
+    3: (0, -1),   # W
 }
 
 MOVE_COMMANDS = {
     "w": 0,
-    "e": 1,
-    "d": 2,
-    "c": 3,
-    "s": 4,
-    "z": 5,
-    "a": 6,
-    "q": 7,
+    "d": 1,
+    "s": 2,
+    "a": 3,
 }
 
 TELEPORTS = {
@@ -91,7 +83,7 @@ class GridMaster:
         return max(0, 5 - self._dist(self.pos))
 
     def move(self, direction):
-        """Move one tile in one of 8 directions. Returns -1 if off-grid."""
+        """Move one tile in one of 4 directions. Returns -1 if off-grid."""
         dr, dc = DIRECTIONS[direction]
         r, c = self.pos
         nr, nc = r + dr, c + dc
@@ -124,7 +116,7 @@ def neighbors(cell, size=GRID_SIZE):
 
 
 def shortest_path(start, goal, size=GRID_SIZE):
-    """Return actions for a shortest path using 8-way moves and teleports."""
+    """Return actions for a shortest path using WASD moves and teleports."""
     if start == goal:
         return []
 
@@ -201,6 +193,15 @@ def choose_probe(current, candidates, size=GRID_SIZE):
     return best_cell
 
 
+def describe_ai_brain():
+    print("AI brain: candidate elimination + information-gain probing")
+    print("  1. Treat every grid cell as a possible target.")
+    print("  2. After each signal, delete candidates that could not produce that reading.")
+    print("  3. Pick the next probe that best splits the remaining candidates into small signal buckets.")
+    print("  4. Route to that probe with the shortest WASD/teleport path.")
+    print()
+
+
 def find_target(master: GridMaster) -> tuple:
     """Reference solver using candidate elimination and teleport-aware routing."""
     observations = [(master.pos, master.signal())]
@@ -249,9 +250,9 @@ def play():
 
     print("=== Hunt the Signal ===")
     print("Find the hidden tile using as few moves as possible.")
-    print("Move: q/w/e/a/s/d/z/c for NW/N/NE/W/S/E/SW/SE")
+    print("Move: w/a/s/d for up/left/down/right")
     print("Teleport: 1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right, 5 center")
-    print("Quit: x\n")
+    print("Quit: q\n")
 
     while True:
         render()
@@ -263,7 +264,7 @@ def play():
             break
 
         cmd = input("Command > ").strip().lower()
-        if cmd == "x":
+        if cmd == "q":
             print(f"\nGiving up. The target was at {master.target}.")
             break
 
@@ -283,6 +284,7 @@ def play():
 
 
 def demo(num_games=8):
+    describe_ai_brain()
     print(f"{'target':>10} {'start':>10} {'optimal':>8} {'solver moves':>13}")
     for _ in range(num_games):
         start = (0, 0)
@@ -294,6 +296,7 @@ def demo(num_games=8):
 
 
 def benchmark():
+    describe_ai_brain()
     worst = 0
     total = 0
     cases = []
